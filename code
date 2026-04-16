@@ -1,0 +1,129 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct Product {
+    int id;
+    char name[50];
+    float price;
+    struct Product *left;
+    struct Product *right;
+    int height;
+} Product;
+
+int h(Product *n) {
+    if (n == NULL) return 0;
+    return n->height;
+}
+
+int m(int a, int b) {
+    return (a > b) ? a : b;
+}
+
+Product* create(int id, const char* name, float price) {
+    Product* node = (Product*)malloc(sizeof(Product));
+    node->id = id;
+    strcpy(node->name, name);
+    node->price = price;
+    node->left = NULL;
+    node->right = NULL;
+    node->height = 1;
+    return node;
+}
+
+Product* rr(Product *y) {
+    Product *x = y->left;
+    Product *t = x->right;
+    x->right = y;
+    y->left = t;
+    y->height = m(h(y->left), h(y->right)) + 1;
+    x->height = m(h(x->left), h(x->right)) + 1;
+    return x;
+}
+
+Product* lr(Product *x) {
+    Product *y = x->right;
+    Product *t = y->left;
+    y->left = x;
+    x->right = t;
+    x->height = m(h(x->left), h(x->right)) + 1;
+    y->height = m(h(y->left), h(y->right)) + 1;
+    return y;
+}
+
+int getB(Product *n) {
+    if (n == NULL) return 0;
+    return h(n->left) - h(n->right);
+}
+
+Product* insert(Product* node, int id, const char* name, float price) {
+    if (node == NULL) return create(id, name, price);
+
+    if (price < node->price)
+        node->left = insert(node->left, id, name, price);
+    else if (price > node->price)
+        node->right = insert(node->right, id, name, price);
+    else
+        return node;
+
+    node->height = 1 + m(h(node->left), h(node->right));
+    int b = getB(node);
+
+    if (b > 1 && price < node->left->price)
+        return rr(node);
+
+    if (b < -1 && price > node->right->price)
+        return lr(node);
+
+    if (b > 1 && price > node->left->price) {
+        node->left = lr(node->left);
+        return rr(node);
+    }
+
+    if (b < -1 && price < node->right->price) {
+        node->right = rr(node->right);
+        return lr(node);
+    }
+
+    return node;
+}
+
+void range(Product* root, float min, float max) {
+    if (root == NULL) return;
+    if (root->price > min)
+        range(root->left, min, max);
+    if (root->price >= min && root->price <= max)
+        printf("ID: %-5d | %-15s | $%.2f\n", root->id, root->name, root->price);
+    if (root->price < max)
+        range(root->right, min, max);
+}
+
+void clear(Product* root) {
+    if (root == NULL) return;
+    clear(root->left);
+    clear(root->right);
+    free(root);
+}
+
+int main() {
+    double minn;
+    double maxx;
+    Product* inv = NULL;
+    inv=insert(inv,101,"Mouse", 25.50);
+    inv=insert(inv,102,"Keyboard", 89.99);
+    inv=insert(inv,103,"Cable", 12.00);
+    inv=insert(inv,104,"Monitor", 299.00);
+    inv=insert(inv,105,"Hub", 45.00);
+    printf("Enter min amount: ");
+    if (scanf("%lf", &minn) != 1) return 1;
+    
+    printf("Enter max amount: ");
+    if (scanf("%lf", &maxx) != 1) return 1;
+
+    printf("\nResults within range:\n");
+    printf("-------------------------------\n");
+    range(inv, minn, maxx);
+
+    clear(inv);
+    return 0;
+}
